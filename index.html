@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Catatan Harianku</title>
+<meta name="claude:search" content="Aplikasi pencatat tugas, acara, dan kegiatan harian. Pengguna menambah catatan dengan tanggal dan jam, mencentang yang selesai, menyilang yang tidak terlaksana, dan mendapat pengingat. Tampilan sederhana seperti to-do list atau planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f5e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Catatan">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--line:#e5e2d9;--pri:#2f6f5e;--ok:#2f8f5b;--no:#c0453a;--warn:#b7791f;--tugas:#3b6fd4;--acara:#b4469b;--giat:#2f8f7b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181a;--card:#202326;--tx:#ececec;--mut:#9aa1a9;--line:#30343a;--pri:#5fb59f;--ok:#5fc08a;--no:#e27b70;--warn:#e0a94a;--tugas:#7aa2ee;--acara:#d98ac6;--giat:#5fc0aa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181a;--card:#202326;--tx:#ececec;--mut:#9aa1a9;--line:#30343a;--pri:#5fb59f;--ok:#5fc08a;--no:#e27b70;--warn:#e0a94a;--tugas:#7aa2ee;--acara:#d98ac6;--giat:#5fc0aa;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0}
+input[type=text]{flex:1 1 100%}
+.row>*{flex:1 1 130px}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.alert{border-left:4px solid var(--warn);background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.alert.late{border-color:var(--no)}
+.item{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.item .body{flex:1;min-width:0}
+.t{font-weight:600;word-break:break-word}
+.meta{font-size:13px;color:var(--mut);margin-top:2px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px;color:#fff}
+.tag.Tugas{background:var(--tugas)}.tag.Acara{background:var(--acara)}.tag.Kegiatan{background:var(--giat)}
+.item.done .t{text-decoration:line-through;color:var(--mut)}
+.item.skip .t{text-decoration:line-through;text-decoration-color:var(--no);color:var(--mut)}
+.item.done{border-color:var(--ok)}.item.skip{border-color:var(--no)}
+.act{display:flex;flex-direction:column;gap:6px}
+.ic{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px;line-height:1}
+.ic.ok.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.ic.no.on{background:var(--no);color:#fff;border-color:var(--no)}
+.late{color:var(--no)}
+.del{background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;padding:0}
+.empty{text-align:center;color:var(--mut);padding:24px 0}
+.top{display:flex;justify-content:space-between;align-items:center}
+.small{font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:600px;margin:auto;background:var(--tx);color:var(--bg);border-radius:12px;padding:12px 14px;display:none;z-index:5}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div><h1>Catatan Harianku</h1><p class="sub" id="today"></p></div><button class="chip" id="notif">🔔 Aktifkan notifikasi</button></div>
+
+ <div class="card">
+  <input type="text" id="judul" placeholder="Apa tugas, acara, atau kegiatannya?" maxlength="120">
+  <div class="row" style="margin-top:8px">
+   <select id="jenis"><option>Tugas</option><option>Acara</option><option>Kegiatan</option></select>
+   <input type="date" id="tgl">
+   <input type="time" id="jam">
+   <select id="ingat">
+    <option value="0">Tanpa pengingat</option>
+    <option value="10">Ingatkan 10 menit sebelum</option>
+    <option value="60" selected>Ingatkan 1 jam sebelum</option>
+    <option value="1440">Ingatkan 1 hari sebelum</option>
+   </select>
+  </div>
+  <input type="text" id="cat" placeholder="Catatan tambahan (opsional)" maxlength="200" style="margin-top:8px;width:100%">
+  <button class="btn" id="tambah" style="margin-top:8px;width:100%">+ Tambah catatan</button>
+ </div>
+
+ <div id="alerts"></div>
+
+ <div class="card">
+  <div class="small" id="prog"></div>
+  <div class="bar"><i id="barfill"></i></div>
+ </div>
+
+ <div class="chips" id="fjenis"></div>
+ <div class="chips" id="fstat"></div>
+ <div id="list"></div>
+ <p class="small" style="text-align:center">✓ selesai · ✗ tidak terlaksana / belum. Data tersimpan di peramban ini saja.</p>
+</main>
+<div id="toast"></div>
+<script>
+var KEY="catatan-harian-v1",items=[],fj="Semua",fs="Aktif",fired={};
+function load(){try{items=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){items=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function due(it){if(!it.tgl)return null;return new Date(it.tgl+"T"+(it.jam||"23:59")+":00")}
+function fmt(it){if(!it.tgl)return "Tanpa tanggal";var d=due(it);var s=d.toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short"});return s+(it.jam?" · "+it.jam:"")}
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display="none"},6000)}
+function add(){
+ var j=$("judul").value.trim();if(!j){$("judul").focus();return}
+ items.push({id:Date.now(),judul:j,jenis:$("jenis").value,tgl:$("tgl").value,jam:$("jam").value,ingat:+$("ingat").value,cat:$("cat").value.trim(),st:"todo"});
+ save();$("judul").value="";$("cat").value="";$("jam").value="";render();
+}
+function setSt(id,s){items.forEach(function(it){if(it.id===id)it.st=(it.st===s?"todo":s)});save();render()}
+function del(id){items=items.filter(function(it){return it.id!==id});save();render()}
+function render(){
+ var now=new Date();
+ $("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ var total=items.length,done=items.filter(function(i){return i.st==="done"}).length;
+ $("prog").textContent=total?done+" dari "+total+" sudah selesai":"Belum ada catatan";
+ $("barfill").style.width=(total?done/total*100:0)+"%";
+ var jn=["Semua","Tugas","Acara","Kegiatan"],sn=["Aktif","Selesai","Disilang","Semua"];
+ $("fjenis").innerHTML=jn.map(function(x){return '<button class="chip'+(x===fj?' on':'')+'" data-j="'+x+'">'+x+'</button>'}).join("");
+ $("fstat").innerHTML=sn.map(function(x){return '<button class="chip'+(x===fs?' on':'')+'" data-s="'+x+'">'+x+'</button>'}).join("");
+ var act=items.filter(function(i){return i.st==="todo"&&due(i)});
+ var late=act.filter(function(i){return due(i)<now}),soon=act.filter(function(i){var d=due(i);return d>=now&&d-now<864e5});
+ $("alerts").innerHTML=late.map(function(i){return '<div class="alert late">⚠️ Terlewat: <b>'+esc(i.judul)+'</b> ('+fmt(i)+')</div>'}).join("")+soon.map(function(i){return '<div class="alert">⏰ Dalam 24 jam: <b>'+esc(i.judul)+'</b> ('+fmt(i)+')</div>'}).join("");
+ var map={Aktif:"todo",Selesai:"done",Disilang:"skip"};
+ var v=items.filter(function(i){return(fj==="Semua"||i.jenis===fj)&&(fs==="Semua"||i.st===map[fs])});
+ v.sort(function(a,b){var x=due(a),y=due(b);if(!x)return 1;if(!y)return -1;return x-y});
+ $("list").innerHTML=v.length?v.map(function(i){
+  var d=due(i),isLate=i.st==="todo"&&d&&d<now;
+  return '<div class="item '+i.st+'"><div class="body"><div class="t"><span class="tag '+i.jenis+'">'+i.jenis+'</span>'+esc(i.judul)+'</div><div class="meta'+(isLate?' late':'')+'">'+fmt(i)+(i.ingat?' · 🔔':'')+(isLate?' · terlewat':'')+'</div>'+(i.cat?'<div class="meta">'+esc(i.cat)+'</div>':'')+'<button class="del" data-d="'+i.id+'">Hapus</button></div><div class="act"><button class="ic ok'+(i.st==="done"?' on':'')+'" data-ok="'+i.id+'" aria-label="Selesai">✓</button><button class="ic no'+(i.st==="skip"?' on':'')+'" data-no="'+i.id+'" aria-label="Silang">✗</button></div></div>'
+ }).join(""):'<div class="empty">Tidak ada catatan di sini.</div>';
+}
+function check(){
+ var now=new Date();
+ items.forEach(function(i){
+  if(i.st!=="todo"||!i.ingat)return;var d=due(i);if(!d)return;
+  var at=new Date(d-i.ingat*6e4),k=i.id;
+  if(now>=at&&now<d&&!fired[k]){fired[k]=1;var m="Segera: "+i.judul+" ("+fmt(i)+")";toast("⏰ "+m);
+   try{if(window.Notification&&Notification.permission==="granted")new Notification("Pengingat",{body:m})}catch(e){}}
+ });
+ render();
+}
+document.addEventListener("click",function(e){
+ var t=e.target,a;
+ if((a=t.getAttribute("data-j")))fj=a,render();
+ else if((a=t.getAttribute("data-s")))fs=a,render();
+ else if((a=t.getAttribute("data-ok")))setSt(+a,"done");
+ else if((a=t.getAttribute("data-no")))setSt(+a,"skip");
+ else if((a=t.getAttribute("data-d")))del(+a);
+});
+$("tambah").onclick=add;
+$("judul").addEventListener("keydown",function(e){if(e.key==="Enter")add()});
+$("notif").onclick=function(){try{if(!window.Notification){toast("Peramban ini tidak mendukung notifikasi.");return}Notification.requestPermission().then(function(p){toast(p==="granted"?"Notifikasi aktif (saat halaman terbuka).":"Notifikasi tidak diizinkan.")})}catch(e){}};
+var n=new Date();$("tgl").value=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
+load();render();check();setInterval(check,30000);
+</script>
+</body>
+</html>
